@@ -6,3 +6,5 @@ FluidX3D.vcxproj.user
 build/
 output
 export
+launcher/integrated-build/
+launcher/build/

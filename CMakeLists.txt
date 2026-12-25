@@ -78,3 +78,8 @@ endif()
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 	target_compile_options(FluidX3D PRIVATE -Wno-comment)
 endif()
+
+option(FLUIDX3D_BUILD_QT_LAUNCHER "Build the Qt case launcher" OFF)
+if(FLUIDX3D_BUILD_QT_LAUNCHER)
+	add_subdirectory(launcher)
+endif()

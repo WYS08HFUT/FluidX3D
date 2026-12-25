@@ -2905,6 +2905,7 @@ inline void println(const string& s="") {
 }
 inline void reprint(const string& s="") {
 	std::cout << "\r"+s;
+	std::cout.flush();
 }
 inline void wait() {
 	std::cin.get();
