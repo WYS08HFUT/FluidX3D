@@ -12,6 +12,16 @@ cmake -S launcher -B launcher/build -DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/msvc2022_64
 cmake --build launcher/build --config Release --target FluidX3DLauncher
 ```
 
+On Debian/Ubuntu Linux, install CMake, a C++ compiler and Qt 6 Widgets development files
+(see the [Linux build guide](../docs/linux-build.md) for the OpenCL/X11 dependencies):
+
+```sh
+sudo apt install cmake build-essential qt6-base-dev
+cmake -S launcher -B launcher/build -DCMAKE_BUILD_TYPE=Release
+cmake --build launcher/build --parallel
+./launcher/build/FluidX3DLauncher
+```
+
 The generated FluidX3D executable is built in the `Release` configuration.
 Cases with interactive graphics open the FluidX3D window in the paused state;
 press `P` in that window to start/pause the simulation and `Esc` to quit.
@@ -46,5 +56,6 @@ The launcher communicates with FluidX3D through these environment variables:
 
 Before building, the launcher checks STL files referenced by the selected case
 (`read_stl`/`voxelize_stl`) and reports missing files. The project's CMake build
-copies the `stl/` and `skybox/` asset directories to `build/bin/` so FluidX3D
-can find them from the executable directory.
+copies the `stl/` and `skybox/` asset directories to the parent of the executable
+directory (for example `build/stl/` and `build/skybox/` for a single-config
+Linux build, or `build/bin/stl/` and `build/bin/skybox/` for Visual Studio).

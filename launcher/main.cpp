@@ -718,7 +718,12 @@ private:
 		appendOutput("[Launcher] Building with CMake (Release)...\n");
 
 		buildProcess.setWorkingDirectory(root);
-		buildProcess.start("cmake",{"-S",root,"-B",root+"/build","-DCMAKE_BUILD_TYPE=Release"});
+		QStringList configureArgs={"-S",root,"-B",root+"/build","-DCMAKE_BUILD_TYPE=Release","-DFLUIDX3D_SMOKE_TEST=OFF"};
+#ifdef Q_OS_LINUX
+		// Cases rewrite defines.hpp; avoid stale X11 options in the CMake cache.
+		configureArgs.append("-DFLUIDX3D_ENABLE_X11=AUTO");
+#endif
+		buildProcess.start("cmake",configureArgs);
 	}
 
 	void buildFinished(int exitCode, QProcess::ExitStatus status) {
@@ -738,13 +743,19 @@ private:
 		buildPhase=BuildPhase::Idle;
 		appendOutput("\n[Launcher] Build succeeded. Starting FluidX3D...\n");
 		QString exe;
+#ifdef Q_OS_WIN
+		const QString executableName="FluidX3D.exe";
+#else
+		const QString executableName="FluidX3D";
+#endif
 		const QStringList candidates={
-			root+"/build/bin/Release/FluidX3D.exe",
-			root+"/build/bin/Release/FluidX3D",
-			root+"/build/bin/FluidX3D.exe",
-			root+"/build/bin/FluidX3D"
+			root+"/build/bin/Release/"+executableName,
+			root+"/build/bin/"+executableName
 		};
-		for(const QString& candidate:candidates) if(QFileInfo::exists(candidate)) { exe=candidate; break; }
+		for(const QString& candidate:candidates) {
+			const QFileInfo file(candidate);
+			if(file.isFile()&&file.isExecutable()) { exe=candidate; break; }
+		}
 		if(exe.isEmpty()) {
 			failBuild(QStringLiteral("FluidX3D executable was not found after the build."));
 			return;
