@@ -563,11 +563,17 @@ INT WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ PSTR, _In_
 
 #elif defined(__linux__)||defined(__APPLE__)
 
+#if defined(__linux__) && !defined(__ANDROID__)
+#include <X11/Xlib.h>
+#include <X11/XKBlib.h>
+#include <X11/extensions/Xrandr.h>
+#else // retain the bundled XQuartz headers on macOS
 #include "X11/include/X11/Xlib.h" // sources: libx11-dev, x11proto-dev, libxrandr-dev, libxrender-dev
 #define register // to avoid compiler warning in XKBlib.h
 #include "X11/include/X11/XKBlib.h" // for keyboard layout
 #undef register // to avoid compiler warning in XKBlib.h
 #include "X11/include/X11/extensions/Xrandr.h" // for multi-monitor
+#endif
 
 Display* x11_display;
 Window x11_window;

@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 # command line argument(s) for make.sh: device ID(s); if empty, FluidX3D will automatically choose the fastest available device(s)
 
-case "$(uname -a)" in # automatically detect operating system and X11 support on Linux
+case "$(uname -a)" in # automatically detect operating system and requested X11 mode on Linux
 	 Darwin*) target=macOS                                                       ;;
 	*Android) target=Android                                                     ;;
-	 Linux* ) if xhost >&/dev/null; then target=Linux-X11; else target=Linux; fi ;;
+	 Linux* )
+		if grep -Eq '^[[:space:]]*#[[:space:]]*define[[:space:]]+INTERACTIVE_GRAPHICS([[:space:]]|$)' src/defines.hpp &&
+		   ! grep -Eq '^[[:space:]]*#[[:space:]]*define[[:space:]]+BENCHMARK([[:space:]]|$)' src/defines.hpp; then
+			target=Linux-X11
+		else
+			target=Linux
+		fi ;;
 	*       ) target=Linux                                                       ;;
 esac
 
@@ -23,8 +29,8 @@ else # else (make is not installed), compile FluidX3D with a single CPU core
 	mkdir -p bin # create directory for executable
 	rm -rf temp bin/FluidX3D # prevent execution of old executable if compiling fails
 	case "${target}" in
-		Linux-X11) echo_and_execute g++ src/*.cpp -o bin/FluidX3D -std=c++17 -pthread -O -Wno-comment -I./src/OpenCL/include -L./src/OpenCL/lib -lOpenCL -I./src/X11/include -L./src/X11/lib -lX11 -lXrandr ;;
-		Linux    ) echo_and_execute g++ src/*.cpp -o bin/FluidX3D -std=c++17 -pthread -O -Wno-comment -I./src/OpenCL/include -L./src/OpenCL/lib -lOpenCL                                                    ;;
+		Linux-X11) echo_and_execute g++ src/*.cpp -o bin/FluidX3D -std=c++17 -pthread -O -Wno-comment -I./src/OpenCL/include -lOpenCL -lX11 -lXrandr ;;
+		Linux    ) echo_and_execute g++ src/*.cpp -o bin/FluidX3D -std=c++17 -pthread -O -Wno-comment -I./src/OpenCL/include -lOpenCL                                                    ;;
 		macOS    ) echo_and_execute g++ src/*.cpp -o bin/FluidX3D -std=c++17 -pthread -O -Wno-comment -I./src/OpenCL/include -framework OpenCL                                                              ;;
 		Android  ) echo_and_execute g++ src/*.cpp -o bin/FluidX3D -std=c++17 -pthread -O -Wno-comment -I./src/OpenCL/include -L/system/vendor/lib64 -lOpenCL                                                ;;
 	esac
