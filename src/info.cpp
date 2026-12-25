@@ -1,8 +1,26 @@
 #include "info.hpp"
 #include "lbm.hpp"
+#include <cstdlib>
 
 Info info;
 
+void Info::read_launcher_environment() {
+	if(launcher_environment_loaded) return;
+	const char* save_interval=std::getenv("FLUIDX3D_VTK_SAVE_INTERVAL");
+	launcher_save_interval=save_interval==nullptr?0ull:(ulong)std::strtoull(save_interval,nullptr,10);
+	const char* save_total=std::getenv("FLUIDX3D_TOTAL_STEPS");
+	const ulong env_total=save_total==nullptr?0ull:(ulong)std::strtoull(save_total,nullptr,10);
+	launcher_save_total=env_total; // an explicit target from the launcher takes precedence over run(..., total_steps)
+	launcher_total_from_env=env_total>0ull;
+	const char* save_path=std::getenv("FLUIDX3D_VTK_SAVE_PATH");
+	launcher_save_path=save_path==nullptr?"":save_path;
+	if(!launcher_save_path.empty()&&!ends_with(launcher_save_path,"/")&&!ends_with(launcher_save_path,"\\")) launcher_save_path+="/";
+	launcher_environment_loaded=true;
+}
+void Info::reset_launcher_save_state() {
+	if(!launcher_total_from_env) launcher_save_total=0ull;
+	launcher_final_saved=false;
+}
 void Info::append(const ulong steps, const ulong total_steps, const ulong t) {
 	if(total_steps==max_ulong) { // total_steps is not provided/used
 		this->steps = steps; // has to be executed before info.print_initialize()
@@ -11,6 +29,9 @@ void Info::append(const ulong steps, const ulong total_steps, const ulong t) {
 		this->runtime_total = clock.stop();
 	} else { // total_steps has been specified
 		this->steps = total_steps; // has to be executed before info.print_initialize()
+		if(launcher_save_interval>0ull&&!launcher_total_from_env&&launcher_save_total==0ull&&total_steps>0ull) {
+			launcher_save_total=total_steps; // final snapshot target for an explicitly bounded setup
+		}
 	}
 }
 void Info::update(const double dt) {
@@ -18,6 +39,18 @@ void Info::update(const double dt) {
 	this->runtime_lbm_timestep_smooth = (dt+0.3)/(0.3/runtime_lbm_timestep_smooth+1.0); // smoothed dt
 	this->runtime_lbm += dt; // skip first step since it is likely slower than average
 	this->runtime_total = clock.stop();
+	const bool launcher_active=launcher_save_interval>0ull||(launcher_total_from_env&&launcher_save_total>0ull);
+	if(launcher_active&&lbm!=nullptr) {
+		const ulong t=lbm->get_t();
+		const bool periodic=launcher_save_interval>0ull&&t>0ull&&t%launcher_save_interval==0ull;
+		const bool final_step=launcher_save_total>0ull&&t>=launcher_save_total&&!launcher_final_saved;
+		if(periodic||final_step) {
+			lbm->rho.write_device_to_vtk(launcher_save_path);
+			lbm->u.write_device_to_vtk(launcher_save_path);
+			lbm->flags.write_device_to_vtk(launcher_save_path);
+			if(final_step) launcher_final_saved=true;
+		}
+	}
 }
 double Info::time() const { // returns either elapsed time or remaining time
 	if(lbm==nullptr) return 0.0;
@@ -49,6 +82,7 @@ void Info::print_logo() const {
 void Info::print_initialize(LBM* lbm) {
 	info.allow_printing.lock(); // disable print_update() until print_initialize() has finished
 	this->lbm = lbm;
+	read_launcher_environment();
 #if defined(SRT)
 	collision = "SRT";
 #elif defined(TRT)

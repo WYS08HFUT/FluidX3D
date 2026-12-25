@@ -12,7 +12,15 @@ struct Info { // contains redundant information for console printing
 	ulong steps=max_ulong, steps_last=0ull; // runtime_total_last and steps_last are there if multiple run() commands are executed consecutively
 	uint cpu_mem_required=0u, gpu_mem_required=0u; // all in MB
 	string collision = "";
+	ulong launcher_save_interval=0ull;
+	ulong launcher_save_total=0ull; // final snapshot step; 0 = no finite target
+	string launcher_save_path="";
+	bool launcher_total_from_env=false;
+	bool launcher_final_saved=false;
+	bool launcher_environment_loaded=false;
 	std::mutex allow_printing; // to prevent threading conflicts when continuously printing updates to console
+	void read_launcher_environment();
+	void reset_launcher_save_state();
 	void append(const ulong steps, const ulong total_steps, const ulong t);
 	void update(const double dt);
 	double time() const; // returns either elapsed time or remaining time

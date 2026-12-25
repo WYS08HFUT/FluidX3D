@@ -966,8 +966,15 @@ void LBM::do_time_step() { // call kernel_stream_collide to perform one LBM time
 	for(uint d=0u; d<get_D(); d++) lbm_domain[d]->increment_time_step();
 }
 
-void LBM::run(const ulong steps, const ulong total_steps) { // initializes the LBM simulation (copies data to device and runs initialize kernel), then runs LBM
-	info.append(steps, total_steps, get_t()); // total_steps parameter is just for runtime estimation
+void LBM::run(ulong steps, const ulong total_steps) { // initializes the LBM simulation (copies data to device and runs initialize kernel), then runs LBM
+	info.read_launcher_environment();
+	if(!initialized) info.reset_launcher_save_state();
+	// When the launcher specifies a total step count, bound an open-ended run() so that setups
+	// whose interactive path calls run() without total_steps still terminate at the requested step.
+	if(steps==max_ulong&&(info.launcher_save_interval>0ull||info.launcher_total_from_env)&&info.launcher_save_total>get_t()) {
+		steps=info.launcher_save_total-get_t();
+	}
+	info.append(steps, total_steps, get_t()); // total_steps is used for runtime estimation and as the launcher's final snapshot target
 	if(!initialized) {
 		initialize();
 		info.print_initialize(this); // only print setup info if the setup is new (run() was not called before)
