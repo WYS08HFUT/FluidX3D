@@ -922,6 +922,40 @@ void main_setup() { // benchmark; required extensions in defines.hpp: BENCHMARK,
 
 
 
+/*void main_setup() { // Bell 222 (static); required extensions in defines.hpp: FP16S, EQUILIBRIUM_BOUNDARIES, SUBGRID, INTERACTIVE_GRAPHICS
+	// ################################################################## define simulation box size, viscosity and volume force ###################################################################
+	const uint3 lbm_N = resolution(float3(0.3f, 1.0f, 0.3f), 2000u); // input: simulation box aspect ratio and VRAM occupation in MB, output: grid resolution
+	const float lbm_u = 0.16f;
+	const float lbm_length = 0.8f*(float)lbm_N.y;
+	const float si_T = 0.34483f; // physical time window
+	const float si_length=12.85f, si_d=12.12f, si_rpm=348.0f;
+	const float si_u = si_rpm/60.0f*si_d*pif;
+	const float si_nu=1.48E-5f, si_rho=1.225f;
+	units.set_m_kg_s(lbm_length, lbm_u, 1.0f, si_length, si_u, si_rho);
+	const float lbm_nu = units.nu(si_nu);
+	const ulong lbm_T = units.t(si_T);
+	print_info(to_string(units.si_t(lbm_T))+" seconds = "+to_string(lbm_T)+" time steps");
+	LBM lbm(lbm_N, lbm_nu);
+	// ###################################################################################### define geometry ######################################################################################
+	Mesh* body = read_stl(get_exe_path()+"../stl/Bell-222-fixed.stl"); // https://www.thingiverse.com/thing:1625155/files; original BELL222__FIXED.stl extracted from archive
+	const float scale = lbm_length/body->get_bounding_box_size().y; // scale body to simulation box size
+	body->scale(scale);
+	body->translate(lbm.center()-body->get_bounding_box_center()); // move body to simulation box center
+	lbm.voxelize_mesh_on_device(body);
+	const uint Nx=lbm.get_Nx(), Ny=lbm.get_Ny(), Nz=lbm.get_Nz(); parallel_for(lbm.get_N(), [&](ulong n) { uint x=0u, y=0u, z=0u; lbm.coordinates(n, x, y, z);
+		if(lbm.flags[n]!=TYPE_S) lbm.u.y[n] =  0.2f*lbm_u;
+		if(lbm.flags[n]!=TYPE_S) lbm.u.z[n] = -0.1f*lbm_u;
+		if(x==0u||x==Nx-1u||y==0u||y==Ny-1u||z==0u||z==Nz-1u) lbm.flags[n] = TYPE_E; // all non periodic
+	}); // ####################################################################### run simulation, export images and data ##########################################################################
+	lbm.graphics.visualization_modes = VIS_FLAG_SURFACE|VIS_Q_CRITERION;
+	lbm.run(0u, lbm_T); // initialize simulation
+	while(lbm.get_t()<lbm_T) { // main simulation loop
+		lbm.run(1u, lbm_T); // run dt time steps
+	}
+} /**/
+
+
+
 /*void main_setup() { // Mercedes F1 W14 car; required extensions in defines.hpp: FP16S, EQUILIBRIUM_BOUNDARIES, MOVING_BOUNDARIES, SUBGRID, INTERACTIVE_GRAPHICS or GRAPHICS
 	// ################################################################## define simulation box size, viscosity and volume force ###################################################################
 	const uint3 lbm_N = resolution(float3(1.0f, 2.0f, 0.5f), 4000u); // input: simulation box aspect ratio and VRAM occupation in MB, output: grid resolution

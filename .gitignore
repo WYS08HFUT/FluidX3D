@@ -2,6 +2,7 @@ bin/
 temp/
 stl/*
 !stl/Cessna-172-Skyhawk.stl
+!stl/Bell-222-fixed.stl
 !stl/LICENSE.md
 .vs/
 FluidX3D.vcxproj.user
