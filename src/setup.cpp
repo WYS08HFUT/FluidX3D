@@ -782,7 +782,7 @@ void main_setup() { // benchmark; required extensions in defines.hpp: BENCHMARK,
 	const float lbm_nu = units.nu(si_nu);
 	const ulong lbm_T = units.t(si_T);
 	print_info("Re = "+to_string(to_uint(units.si_Re(si_width, si_u, si_nu))));
-	print_info(to_string(si_T, 3u)+" seconds = "+to_string(lbm_T)+" time steps");
+	print_info(to_string(units.si_t(lbm_T))+" seconds = "+to_string(lbm_T)+" time steps");
 	LBM lbm(lbm_N, units.nu(si_nu));
 	// ###################################################################################### define geometry ######################################################################################
 	Mesh* plane = read_stl(get_exe_path()+"../stl/Cessna-172-Skyhawk-body.stl"); // https://www.thingiverse.com/thing:814319/files
@@ -817,6 +817,40 @@ void main_setup() { // benchmark; required extensions in defines.hpp: BENCHMARK,
 			lbm.graphics.write_frame(get_exe_path()+"export/c/");
 		}
 #endif // GRAPHICS && !INTERACTIVE_GRAPHICS
+	}
+} /**/
+
+
+
+/*void main_setup() { // Cessna 172 (static); required extensions in defines.hpp: FP16S, EQUILIBRIUM_BOUNDARIES, SUBGRID, INTERACTIVE_GRAPHICS
+	// ################################################################## define simulation box size, viscosity and volume force ###################################################################
+	const uint3 lbm_N = resolution(float3(1.0f, 0.8f, 0.25f), 2000u); // input: simulation box aspect ratio and VRAM occupation in MB, output: grid resolution
+	const float lbm_u = 0.075f;
+	const float lbm_width = 0.95f*(float)lbm_N.x;
+	const float si_T = 1.0f;
+	const float si_width = 11.0f;
+	const float si_u = 226.0f/3.6f;
+	const float si_nu=1.48E-5f, si_rho=1.225f;
+	units.set_m_kg_s(lbm_width, lbm_u, 1.0f, si_width, si_u, si_rho);
+	const float lbm_nu = units.nu(si_nu);
+	const ulong lbm_T = units.t(si_T);
+	print_info("Re = "+to_string(to_uint(units.si_Re(si_width, si_u, si_nu))));
+	print_info(to_string(units.si_t(lbm_T))+" seconds = "+to_string(lbm_T)+" time steps");
+	LBM lbm(lbm_N, lbm_nu);
+	// ###################################################################################### define geometry ######################################################################################
+	Mesh* plane = read_stl(get_exe_path()+"../stl/Cessna-172-Skyhawk.stl"); // https://www.thingiverse.com/thing:814319/files; original Airplane.stl converted from ASCII to binary for FluidX3D
+	const float scale = lbm_width/plane->get_bounding_box_size().x; // scale plane to simulation box size
+	plane->scale(scale);
+	plane->translate(lbm.center()-plane->get_bounding_box_center()); // move plane to simulation box center
+	lbm.voxelize_mesh_on_device(plane);
+	const uint Nx=lbm.get_Nx(), Ny=lbm.get_Ny(), Nz=lbm.get_Nz(); parallel_for(lbm.get_N(), [&](ulong n) { uint x=0u, y=0u, z=0u; lbm.coordinates(n, x, y, z);
+		if(lbm.flags[n]!=TYPE_S) lbm.u.y[n] = lbm_u;
+		if(x==0u||x==Nx-1u||y==0u||y==Ny-1u||z==0u||z==Nz-1u) lbm.flags[n] = TYPE_E; // all non periodic
+	}); // ####################################################################### run simulation, export images and data ##########################################################################
+	lbm.graphics.visualization_modes = VIS_FLAG_SURFACE|VIS_Q_CRITERION;
+	lbm.run(0u, lbm_T); // initialize simulation
+	while(lbm.get_t()<lbm_T) { // main simulation loop
+		lbm.run(1u, lbm_T); // run dt time steps
 	}
 } /**/
 

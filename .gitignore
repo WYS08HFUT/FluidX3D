@@ -1,6 +1,8 @@
 bin/
 temp/
-stl/
+stl/*
+!stl/Cessna-172-Skyhawk.stl
+!stl/LICENSE.md
 .vs/
 FluidX3D.vcxproj.user
 build/
